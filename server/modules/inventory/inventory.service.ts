@@ -62,6 +62,24 @@ export class InventoryService {
     };
   }
 
+  async removeStockIn(id: number) {
+    const idx = this.db.data.stockIns.findIndex((s) => s.id === id);
+    if (idx === -1) {
+      throw new NotFoundException(`Catatan barang masuk #${id} tidak ditemukan.`);
+    }
+
+    const record = this.db.data.stockIns[idx];
+    const product = this.db.data.products.find((p) => p.id === record.productId);
+    if (product) {
+      product.stock = Math.max(0, product.stock - record.quantity);
+      product.updatedAt = new Date().toISOString();
+    }
+
+    this.db.data.stockIns.splice(idx, 1);
+    await this.db.commit();
+    return { deleted: true, id };
+  }
+
   findAllReturns() {
     const productsMap = new Map(this.db.data.products.map((p) => [p.id, p]));
     const usersMap = new Map(this.db.data.users.map((u) => [u.id, u.name]));
@@ -122,5 +140,27 @@ export class InventoryService {
       productName: product.name,
       newStock: product.stock,
     };
+  }
+
+  async removeReturn(id: number) {
+    const idx = this.db.data.returns.findIndex((r) => r.id === id);
+    if (idx === -1) {
+      throw new NotFoundException(`Catatan retur #${id} tidak ditemukan.`);
+    }
+
+    const record = this.db.data.returns[idx];
+    const product = this.db.data.products.find((p) => p.id === record.productId);
+    if (product) {
+      if (record.returnType === 'CUSTOMER_RETURN') {
+        product.stock = Math.max(0, product.stock - record.quantity);
+      } else {
+        product.stock += record.quantity;
+      }
+      product.updatedAt = new Date().toISOString();
+    }
+
+    this.db.data.returns.splice(idx, 1);
+    await this.db.commit();
+    return { deleted: true, id };
   }
 }

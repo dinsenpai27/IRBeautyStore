@@ -159,11 +159,12 @@ export const api = {
     request<Category>(`/api/categories/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
   deleteCategory: (id: number) => request<{ deleted: boolean }>(`/api/categories/${id}`, { method: 'DELETE' }),
 
-  getProducts: (params?: { search?: string; categoryId?: number; stockStatus?: string }) => {
+  getProducts: (params?: { search?: string; categoryId?: number; stockStatus?: string; includeInactive?: boolean }) => {
     const sp = new URLSearchParams();
     if (params?.search) sp.set('search', params.search);
     if (params?.categoryId) sp.set('categoryId', String(params.categoryId));
     if (params?.stockStatus) sp.set('stockStatus', params.stockStatus);
+    if (params?.includeInactive) sp.set('includeInactive', 'true');
     return request<Product[]>(`/api/products?${sp.toString()}`);
   },
   lookupBarcode: (barcode: string) => request<Product>(`/api/products/barcode/${encodeURIComponent(barcode)}`),
@@ -239,6 +240,7 @@ export const api = {
     notes?: string;
     userId?: number;
   }) => request<StockInRecord>('/api/stock-ins', { method: 'POST', body: JSON.stringify(data) }),
+  deleteStockIn: (id: number) => request<{ deleted: boolean }>(`/api/stock-ins/${id}`, { method: 'DELETE' }),
 
   getReturns: () => request<ReturnRecord[]>('/api/returns'),
   createReturn: (data: {
@@ -250,6 +252,7 @@ export const api = {
     returnType: 'CUSTOMER_RETURN' | 'SUPPLIER_RETURN';
     userId?: number;
   }) => request<ReturnRecord>('/api/returns', { method: 'POST', body: JSON.stringify(data) }),
+  deleteReturn: (id: number) => request<{ deleted: boolean }>(`/api/returns/${id}`, { method: 'DELETE' }),
 
   // Expenses & Reports
   getExpenses: () => request<Expense[]>('/api/expenses'),

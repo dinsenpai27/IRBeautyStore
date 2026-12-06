@@ -211,6 +211,16 @@ export function StockInPage({ activeUser }: { activeUser: User | null }) {
     }
   };
 
+  const handleDelete = async (id: number) => {
+    setError(null);
+    try {
+      await api.deleteStockIn(id);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Gagal menghapus catatan barang masuk.');
+    }
+  };
+
   return (
     <div className="space-y-5">
       <div>
@@ -317,29 +327,48 @@ export function StockInPage({ activeUser }: { activeUser: User | null }) {
                   <th className="px-4 py-3 text-right font-medium">Qty</th>
                   <th className="px-4 py-3 text-right font-medium">HPP</th>
                   <th className="px-4 py-3 text-right font-medium">Tanggal</th>
+                  <th className="px-4 py-3 text-right font-medium">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                {records.map((r) => (
-                  <tr key={r.id}>
-                    <td className="px-4 py-3 font-mono font-semibold text-slate-900 dark:text-slate-100">
-                      {r.referenceNo}
-                    </td>
-                    <td className="px-4 py-3 font-medium text-slate-900 dark:text-slate-100">
-                      {r.productName}
-                    </td>
-                    <td className="px-4 py-3 text-slate-600 dark:text-slate-400">{r.supplierName}</td>
-                    <td className="px-4 py-3 text-right font-mono font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
-                      +{r.quantity} {r.unit}
-                    </td>
-                    <td className="px-4 py-3 text-right font-mono tabular-nums">
-                      {formatRupiah(r.costPrice, false)}
-                    </td>
-                    <td className="px-4 py-3 text-right font-mono text-[11px] text-slate-500">
-                      {formatDateTime(r.createdAt)}
+                {records.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="px-4 py-8 text-center text-slate-400">
+                      Belum ada catatan barang masuk.
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  records.map((r) => (
+                    <tr key={r.id}>
+                      <td className="px-4 py-3 font-mono font-semibold text-slate-900 dark:text-slate-100">
+                        {r.referenceNo}
+                      </td>
+                      <td className="px-4 py-3 font-medium text-slate-900 dark:text-slate-100">
+                        {r.productName}
+                      </td>
+                      <td className="px-4 py-3 text-slate-600 dark:text-slate-400">{r.supplierName}</td>
+                      <td className="px-4 py-3 text-right font-mono font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
+                        +{r.quantity} {r.unit}
+                      </td>
+                      <td className="px-4 py-3 text-right font-mono tabular-nums">
+                        {formatRupiah(r.costPrice, false)}
+                      </td>
+                      <td className="px-4 py-3 text-right font-mono text-[11px] text-slate-500">
+                        {formatDateTime(r.createdAt)}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <button
+                          type="button"
+                          onClick={() => void handleDelete(r.id)}
+                          title="Hapus Barang Masuk"
+                          className="rounded-lg border border-slate-200 p-1.5 text-rose-600 hover:bg-rose-50 dark:border-slate-700 dark:hover:bg-rose-950/50"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
@@ -390,6 +419,16 @@ export function ReturnsPage({ activeUser }: { activeUser: User | null }) {
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal memproses retur barang.');
+    }
+  };
+
+  const handleDelete = async (id: number) => {
+    setError(null);
+    try {
+      await api.deleteReturn(id);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Gagal menghapus catatan retur.');
     }
   };
 
@@ -500,25 +539,44 @@ export function ReturnsPage({ activeUser }: { activeUser: User | null }) {
                   <th className="px-4 py-3 text-right font-medium">Qty</th>
                   <th className="px-4 py-3 text-right font-medium">Nilai Refund</th>
                   <th className="px-4 py-3 font-medium">Alasan</th>
+                  <th className="px-4 py-3 text-right font-medium">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                {records.map((r) => (
-                  <tr key={r.id}>
-                    <td className="px-4 py-3 font-mono font-semibold text-slate-900 dark:text-slate-100">
-                      {r.returnNo}
+                {records.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="px-4 py-8 text-center text-slate-400">
+                      Belum ada catatan retur barang.
                     </td>
-                    <td className="px-4 py-3 font-medium">{r.productName}</td>
-                    <td className="px-4 py-3 text-slate-600 dark:text-slate-400">
-                      {r.returnType === 'CUSTOMER_RETURN' ? 'Dari Pelanggan' : 'Ke Supplier'}
-                    </td>
-                    <td className="px-4 py-3 text-right font-mono tabular-nums">{r.quantity}</td>
-                    <td className="px-4 py-3 text-right font-mono tabular-nums">
-                      {formatRupiah(r.refundAmount, false)}
-                    </td>
-                    <td className="px-4 py-3 text-slate-600 dark:text-slate-400">{r.reason}</td>
                   </tr>
-                ))}
+                ) : (
+                  records.map((r) => (
+                    <tr key={r.id}>
+                      <td className="px-4 py-3 font-mono font-semibold text-slate-900 dark:text-slate-100">
+                        {r.returnNo}
+                      </td>
+                      <td className="px-4 py-3 font-medium">{r.productName}</td>
+                      <td className="px-4 py-3 text-slate-600 dark:text-slate-400">
+                        {r.returnType === 'CUSTOMER_RETURN' ? 'Dari Pelanggan' : 'Ke Supplier'}
+                      </td>
+                      <td className="px-4 py-3 text-right font-mono tabular-nums">{r.quantity}</td>
+                      <td className="px-4 py-3 text-right font-mono tabular-nums">
+                        {formatRupiah(r.refundAmount, false)}
+                      </td>
+                      <td className="px-4 py-3 text-slate-600 dark:text-slate-400">{r.reason}</td>
+                      <td className="px-4 py-3 text-right">
+                        <button
+                          type="button"
+                          onClick={() => void handleDelete(r.id)}
+                          title="Hapus Retur"
+                          className="rounded-lg border border-slate-200 p-1.5 text-rose-600 hover:bg-rose-50 dark:border-slate-700 dark:hover:bg-rose-950/50"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
