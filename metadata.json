@@ -1,0 +1,6 @@
+{
+  "name": "IR Beauty Store",
+  "description": "Aplikasi kasir (Point of Sale) IR Beauty Store dengan scan barcode, import Excel, RBAC login, inventori, dan pembukuan.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
