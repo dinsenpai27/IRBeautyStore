@@ -1,4 +1,4 @@
-import { Barcode, Download, Edit3, FileSpreadsheet, Plus, Search, Trash2, X } from 'lucide-react';
+import { Archive, Barcode, Download, Edit3, FileSpreadsheet, Plus, RotateCcw, Search, Trash2, X } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { BarcodeSvg } from '../components/BarcodeSvg.tsx';
 import { ExcelImportModal } from '../components/ExcelImportModal.tsx';
@@ -12,7 +12,7 @@ export function ProductsPage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<string>('');
-  const [stockFilter, setStockFilter] = useState<'all' | 'low' | 'out'>('all');
+  const [stockFilter, setStockFilter] = useState<'all' | 'low' | 'out' | 'archived'>('all');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -20,6 +20,8 @@ export function ProductsPage() {
   const [excelImportOpen, setExcelImportOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [barcodePreview, setBarcodePreview] = useState<Product | null>(null);
+  const [archiveTarget, setArchiveTarget] = useState<{ product: Product; reason: string } | null>(null);
+  const [archiving, setArchiving] = useState(false);
 
   const [form, setForm] = useState({
     sku: '',
@@ -41,6 +43,7 @@ export function ProductsPage() {
           search: search.trim() || undefined,
           categoryId: categoryFilter ? Number(categoryFilter) : undefined,
           stockStatus: stockFilter,
+          includeInactive: stockFilter === 'archived',
         }),
         api.getCategories(),
       ]);
@@ -118,12 +121,43 @@ export function ProductsPage() {
     }
   };
 
-  const handleDelete = async (id: number) => {
+  const handleDelete = async (product: Product) => {
+    setError(null);
     try {
-      await api.deleteProduct(id);
+      await api.deleteProduct(product.id);
       await loadData();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal menghapus produk.');
+      const msg = err instanceof Error ? err.message : 'Gagal menghapus produk.';
+      if (msg.toLowerCase().includes('riwayat')) {
+        setArchiveTarget({ product, reason: msg });
+      } else {
+        setError(msg);
+      }
+    }
+  };
+
+  const handleArchiveProduct = async () => {
+    if (!archiveTarget) return;
+    setArchiving(true);
+    setError(null);
+    try {
+      await api.updateProduct(archiveTarget.product.id, { isActive: false });
+      setArchiveTarget(null);
+      await loadData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Gagal mengarsipkan produk.');
+    } finally {
+      setArchiving(false);
+    }
+  };
+
+  const handleRestoreProduct = async (product: Product) => {
+    setError(null);
+    try {
+      await api.updateProduct(product.id, { isActive: true });
+      await loadData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Gagal memulihkan produk.');
     }
   };
 
@@ -204,6 +238,7 @@ export function ProductsPage() {
               { id: 'all', label: 'Semua' },
               { id: 'low', label: 'Stok Menipis' },
               { id: 'out', label: 'Stok Habis' },
+              { id: 'archived', label: 'Diarsipkan' },
             ] as const
           ).map((f) => (
             <button
@@ -298,14 +333,26 @@ export function ProductsPage() {
                         >
                           <Edit3 className="h-3.5 w-3.5" />
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => void handleDelete(p.id)}
-                          title="Hapus Produk"
-                          className="rounded-lg border border-slate-200 p-1.5 text-rose-600 hover:bg-rose-50 dark:border-slate-700 dark:hover:bg-rose-950/50"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
+                        {p.isActive === false ? (
+                          <button
+                            type="button"
+                            onClick={() => void handleRestoreProduct(p)}
+                            title="Aktifkan Kembali Produk"
+                            className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-medium text-rose-800 hover:bg-rose-100 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-300"
+                          >
+                            <RotateCcw className="h-3 w-3" />
+                            <span>Pulihkan</span>
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => void handleDelete(p)}
+                            title="Hapus Produk"
+                            className="rounded-lg border border-slate-200 p-1.5 text-rose-600 hover:bg-rose-50 dark:border-slate-700 dark:hover:bg-rose-950/50"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -511,6 +558,50 @@ export function ProductsPage() {
         onClose={() => setExcelImportOpen(false)}
         onImported={loadData}
       />
+
+      {/* Archive Fallback Modal when product has transaction history */}
+      {archiveTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-xl border border-rose-100 bg-white p-5 shadow-xl dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
+                <Archive className="h-5 w-5" />
+              </div>
+              <div className="flex-1">
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                  Produk Memiliki Riwayat Transaksi
+                </h3>
+                <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                  Produk <span className="font-semibold text-slate-900 dark:text-white">{archiveTarget.product.name}</span> tidak dapat dihapus permanen karena sudah tercatat di riwayat penjualan, barang masuk, atau retur.
+                </p>
+                <p className="mt-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                  Arsipkan produk ini agar tersembunyi dari daftar barang aktif dan halaman kasir tanpa merusak laporan keuangan?
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                disabled={archiving}
+                onClick={() => setArchiveTarget(null)}
+                className="rounded-lg border border-slate-200 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={archiving}
+                onClick={() => void handleArchiveProduct()}
+                className="flex items-center gap-1.5 rounded-lg bg-rose-700 px-4 py-2 text-xs font-medium text-white hover:bg-rose-800 disabled:opacity-50"
+              >
+                <Archive className="h-3.5 w-3.5" />
+                <span>{archiving ? 'Mengarsipkan...' : 'Arsipkan Produk'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

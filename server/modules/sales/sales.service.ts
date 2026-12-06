@@ -148,6 +148,9 @@ export class SalesService {
       if (!product) {
         throw new NotFoundException(`Produk #${reqItem.productId} tidak ditemukan.`);
       }
+      if (product.isActive === false) {
+        throw new BadRequestException(`Produk "${product.name}" sedang diarsipkan dan tidak dapat dijual.`);
+      }
       if (product.stock < reqItem.quantity) {
         throw new BadRequestException(
           `Stok "${product.name}" tidak mencukupi (tersedia: ${product.stock}, diminta: ${reqItem.quantity}).`,

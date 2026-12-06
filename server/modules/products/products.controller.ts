@@ -58,16 +58,19 @@ export class ProductsController {
   @ApiOperation({ summary: 'Daftar semua barang beserta kategori dan stok' })
   @ApiQuery({ name: 'search', required: false, description: 'Cari berdasarkan nama, barcode, atau SKU' })
   @ApiQuery({ name: 'categoryId', required: false, type: Number })
-  @ApiQuery({ name: 'stockStatus', required: false, enum: ['all', 'low', 'out'] })
+  @ApiQuery({ name: 'stockStatus', required: false, enum: ['all', 'low', 'out', 'archived'] })
+  @ApiQuery({ name: 'includeInactive', required: false, type: Boolean })
   findAllProducts(
     @Query('search') search?: string,
     @Query('categoryId') categoryId?: string,
     @Query('stockStatus') stockStatus?: string,
+    @Query('includeInactive') includeInactive?: string,
   ) {
     return this.productsService.findAllProducts({
       search,
       categoryId: categoryId ? Number(categoryId) : undefined,
       stockStatus,
+      includeInactive: includeInactive === 'true',
     });
   }
 

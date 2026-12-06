@@ -71,12 +71,23 @@ export class ProductsService {
     return { deleted: true, id };
   }
 
-  findAllProducts(query?: { search?: string; categoryId?: number; stockStatus?: string }) {
+  findAllProducts(query?: {
+    search?: string;
+    categoryId?: number;
+    stockStatus?: string;
+    includeInactive?: boolean;
+  }) {
     const categoriesMap = new Map(this.db.data.categories.map((c) => [c.id, c.name]));
     let list = this.db.data.products.map((p) => ({
       ...p,
       categoryName: categoriesMap.get(p.categoryId) || 'Umum',
     }));
+
+    if (query?.stockStatus === 'archived') {
+      list = list.filter((p) => p.isActive === false);
+    } else if (!query?.includeInactive) {
+      list = list.filter((p) => p.isActive !== false);
+    }
 
     if (query?.search) {
       const q = query.search.toLowerCase().trim();
@@ -108,6 +119,9 @@ export class ProductsService {
     );
     if (!product) {
       throw new NotFoundException(`Produk dengan barcode "${clean}" tidak ditemukan.`);
+    }
+    if (product.isActive === false) {
+      throw new NotFoundException(`Produk "${product.name}" sedang diarsipkan/nonaktif.`);
     }
     const category = this.db.data.categories.find((c) => c.id === product.categoryId);
     return {
