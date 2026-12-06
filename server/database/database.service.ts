@@ -61,6 +61,7 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
 
   async refreshFromPostgres(): Promise<void> {
     if (!this.pgPool) return;
+    await this.writeQueue.catch(() => undefined);
     const loaded = await loadAllFromPostgres(this.pgPool);
     if (loaded) {
       this.state = loaded;

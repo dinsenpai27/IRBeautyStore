@@ -1,10 +1,16 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { DatabaseService } from '../server/database/database.service.ts';
 import { createNestExpressApp } from '../server/nest-bootstrap.ts';
 
 type ExpressRequestHandler = (req: IncomingMessage, res: ServerResponse) => void;
 
-let cachedHandler: ExpressRequestHandler | null = null;
-let initPromise: Promise<ExpressRequestHandler> | null = null;
+interface CachedBundle {
+  handler: ExpressRequestHandler;
+  db: DatabaseService;
+}
+
+let cachedBundle: CachedBundle | null = null;
+let initPromise: Promise<CachedBundle> | null = null;
 
 function restoreOriginalApiUrl(req: IncomingMessage) {
   const rawUrl = req.url || '/';
@@ -22,15 +28,22 @@ function restoreOriginalApiUrl(req: IncomingMessage) {
 export default async function handler(req: IncomingMessage, res: ServerResponse) {
   restoreOriginalApiUrl(req);
 
-  if (!cachedHandler) {
+  if (!cachedBundle) {
     if (!initPromise) {
-      initPromise = createNestExpressApp().then(({ expressApp }) => {
-        cachedHandler = expressApp as unknown as ExpressRequestHandler;
-        return cachedHandler;
+      initPromise = createNestExpressApp().then(({ app, expressApp }) => {
+        cachedBundle = {
+          handler: expressApp as unknown as ExpressRequestHandler,
+          db: app.get(DatabaseService),
+        };
+        return cachedBundle;
       });
     }
-    cachedHandler = await initPromise;
+    cachedBundle = await initPromise;
   }
 
-  return cachedHandler(req, res);
+  if (cachedBundle.db.isPostgresEnabled && req.url && !req.url.startsWith('/api/docs')) {
+    await cachedBundle.db.refreshFromPostgres();
+  }
+
+  return cachedBundle.handler(req, res);
 }

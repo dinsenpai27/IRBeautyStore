@@ -192,6 +192,7 @@ export function KasirPage({
         type: 'err',
         text: err instanceof Error ? err.message : 'Gagal memproses transaksi.',
       });
+      void loadCatalog();
     } finally {
       setSubmitting(false);
     }

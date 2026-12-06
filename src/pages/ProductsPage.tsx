@@ -22,6 +22,7 @@ export function ProductsPage() {
   const [barcodePreview, setBarcodePreview] = useState<Product | null>(null);
   const [archiveTarget, setArchiveTarget] = useState<{ product: Product; reason: string } | null>(null);
   const [archiving, setArchiving] = useState(false);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
 
   const [form, setForm] = useState({
     sku: '',
@@ -122,7 +123,9 @@ export function ProductsPage() {
   };
 
   const handleDelete = async (product: Product) => {
+    if (deletingId !== null) return;
     setError(null);
+    setDeletingId(product.id);
     try {
       await api.deleteProduct(product.id);
       await loadData();
@@ -132,7 +135,12 @@ export function ProductsPage() {
         setArchiveTarget({ product, reason: msg });
       } else {
         setError(msg);
+        if (msg.toLowerCase().includes('tidak ditemukan')) {
+          await loadData();
+        }
       }
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -346,9 +354,10 @@ export function ProductsPage() {
                         ) : (
                           <button
                             type="button"
+                            disabled={deletingId === p.id}
                             onClick={() => void handleDelete(p)}
                             title="Hapus Produk"
-                            className="rounded-lg border border-slate-200 p-1.5 text-rose-600 hover:bg-rose-50 dark:border-slate-700 dark:hover:bg-rose-950/50"
+                            className="rounded-lg border border-slate-200 p-1.5 text-rose-600 hover:bg-rose-50 disabled:opacity-50 dark:border-slate-700 dark:hover:bg-rose-950/50"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>

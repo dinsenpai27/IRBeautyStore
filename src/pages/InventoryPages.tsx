@@ -180,9 +180,11 @@ export function StockInPage({ activeUser }: { activeUser: User | null }) {
     const [list, prods] = await Promise.all([api.getStockIns(), api.getProducts()]);
     setRecords(list);
     setProducts(prods);
-    if (prods.length > 0 && productId === 0) {
+    if (prods.length > 0 && !prods.some((p) => p.id === productId)) {
       setProductId(prods[0].id);
       setCostPrice(String(prods[0].costPrice));
+    } else if (prods.length === 0) {
+      setProductId(0);
     }
   }, [productId]);
 
@@ -193,6 +195,10 @@ export function StockInPage({ activeUser }: { activeUser: User | null }) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    if (!productId) {
+      setError('Pilih produk yang masih aktif terlebih dahulu.');
+      return;
+    }
     try {
       await api.createStockIn({
         productId,
@@ -208,6 +214,7 @@ export function StockInPage({ activeUser }: { activeUser: User | null }) {
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal menyimpan barang masuk.');
+      await load();
     }
   };
 
@@ -392,9 +399,11 @@ export function ReturnsPage({ activeUser }: { activeUser: User | null }) {
     const [list, prods] = await Promise.all([api.getReturns(), api.getProducts()]);
     setRecords(list);
     setProducts(prods);
-    if (prods.length > 0 && productId === 0) {
+    if (prods.length > 0 && !prods.some((p) => p.id === productId)) {
       setProductId(prods[0].id);
       setRefundAmount(String(prods[0].sellPrice));
+    } else if (prods.length === 0) {
+      setProductId(0);
     }
   }, [productId]);
 
@@ -405,6 +414,10 @@ export function ReturnsPage({ activeUser }: { activeUser: User | null }) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    if (!productId) {
+      setError('Pilih produk yang masih aktif terlebih dahulu.');
+      return;
+    }
     try {
       await api.createReturn({
         productId,
@@ -419,6 +432,7 @@ export function ReturnsPage({ activeUser }: { activeUser: User | null }) {
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal memproses retur barang.');
+      await load();
     }
   };
 
