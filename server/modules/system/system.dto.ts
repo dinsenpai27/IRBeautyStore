@@ -89,12 +89,12 @@ export class UpdateSettingsDto {
   @IsOptional()
   storeName?: string;
 
-  @ApiPropertyOptional({ example: 'Jl. Jenderal Sudirman No. 88, Jakarta' })
+  @ApiPropertyOptional({ example: ' Hertasning Baru, Jl. Tun Abdul Razak, Paccinongang, Kec. Somba Opu, Kabupaten Gowa, Sulawesi Selatan' })
   @IsString()
   @IsOptional()
   storeAddress?: string;
 
-  @ApiPropertyOptional({ example: '021-5550192' })
+  @ApiPropertyOptional({ example: '087765417691' })
   @IsString()
   @IsOptional()
   storePhone?: string;

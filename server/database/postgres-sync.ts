@@ -377,8 +377,8 @@ export async function loadAllFromPostgres(pool: PgPool): Promise<PosDatabaseSche
         }
       : {
           storeName: 'IR Beauty Store',
-          storeAddress: 'Jl. Jenderal Sudirman No. 88, Jakarta Pusat',
-          storePhone: '021-5550192',
+          storeAddress: ' Hertasning Baru, Jl. Tun Abdul Razak, Paccinongang, Kec. Somba Opu, Kabupaten Gowa, Sulawesi Selatan',
+          storePhone: '087765417691',
           taxRatePercent: 0,
           receiptFooter: 'Terima kasih telah berbelanja!',
           currency: 'IDR',
